@@ -14,8 +14,14 @@ class HomeRepository {
 
   List<Character> readFavorites() => _localDataSource.readFavorites();
 
-  Future<CharactersPageData> getCharactersPage({required int page}) async {
-    final response = await _remoteDataSource.fetchCharactersPage(page: page);
+  Future<CharactersPageData> getCharactersPage({
+    required int page,
+    String? name,
+  }) async {
+    final response = await _remoteDataSource.fetchCharactersPage(
+      page: page,
+      name: name,
+    );
 
     await _localDataSource.cacheCharacters(response.characters);
 

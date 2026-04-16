@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rickandmorty/app.dart';
 import 'package:rickandmorty/core/di/injection.dart';
 import 'package:rickandmorty/core/storage/hive_service.dart';
+import 'package:rickandmorty/features/home/presentation/bloc/home_bloc.dart';
 import 'package:rickandmorty/features/home/presentation/layout/characters_tab.dart';
 import 'package:rickandmorty/features/home/presentation/layout/favorites_tab.dart';
 
@@ -14,7 +19,11 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  static const _searchDebounce = Duration(milliseconds: 350);
+
   int _currentIndex = 0;
+  Timer? _searchDebounceTimer;
+  late final TextEditingController _searchController = TextEditingController();
 
   late final List<Widget> _pages = const <Widget>[
     CharactersTab(),
@@ -36,10 +45,39 @@ class _HomePageState extends State<HomePage> {
   }
 
   @override
+  void dispose() {
+    _searchDebounceTimer?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text('home.title'.tr()),
+        bottom: _currentIndex == 0
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(68),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: CupertinoTextField(
+                    controller: _searchController,
+                    clearButtonMode: OverlayVisibilityMode.editing,
+                    onChanged: _onSearchChanged,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    placeholder: 'home.search_placeholder'.tr(),
+                    prefix: const Padding(
+                      padding: EdgeInsets.only(left: 12),
+                      child: Icon(CupertinoIcons.search),
+                    ),
+                  ),
+                ),
+              )
+            : null,
         actions: <Widget>[
           PopupMenuButton<Locale>(
             icon: const Icon(Icons.language),
@@ -62,18 +100,18 @@ class _HomePageState extends State<HomePage> {
         ],
       ),
       body: IndexedStack(index: _currentIndex, children: _pages),
-      bottomNavigationBar: BottomNavigationBar(
+      bottomNavigationBar: CupertinoTabBar(
         currentIndex: _currentIndex,
         onTap: _onDestinationSelected,
         items: <BottomNavigationBarItem>[
           BottomNavigationBarItem(
-            icon: const Icon(Icons.people_outline),
-            activeIcon: const Icon(Icons.people),
+            icon: const Icon(CupertinoIcons.person_2),
+            activeIcon: const Icon(CupertinoIcons.person_2_fill),
             label: 'home.characters_tab'.tr(),
           ),
           BottomNavigationBarItem(
-            icon: const Icon(Icons.favorite_border),
-            activeIcon: const Icon(Icons.favorite),
+            icon: const Icon(CupertinoIcons.heart),
+            activeIcon: const Icon(CupertinoIcons.heart_fill),
             label: 'home.favorites_tab'.tr(),
           ),
         ],
@@ -81,11 +119,23 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  void _onSearchChanged(String value) {
+    _searchDebounceTimer?.cancel();
+    _searchDebounceTimer = Timer(_searchDebounce, () {
+      if (!mounted) {
+        return;
+      }
+
+      context.read<HomeBloc>().add(HomeEvent.searchQueryChanged(value));
+    });
+  }
+
   void _onDestinationSelected(int index) {
     if (_currentIndex == index) {
       return;
     }
 
+    FocusScope.of(context).unfocus();
     setState(() {
       _currentIndex = index;
     });

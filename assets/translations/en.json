@@ -13,6 +13,7 @@
     "characters_error": "Failed to load characters",
     "characters_empty": "No characters found.",
     "favorites_empty": "No favorites yet.",
+    "search_placeholder": "Search by name",
     "pagination_error": "Failed to load the next page.",
     "pagination_end": "You've reached the end of the list.",
     "location_label": "Location",

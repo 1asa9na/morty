@@ -9,11 +9,17 @@ class HomeRemoteDataSource {
 
   Future<HomeRemoteCharactersPage> fetchCharactersPage({
     required int page,
+    String? name,
   }) async {
     try {
+      final normalizedName = name?.trim();
       final response = await _dio.get<Map<String, dynamic>>(
         '/character',
-        queryParameters: <String, dynamic>{'page': page},
+        queryParameters: <String, dynamic>{
+          'page': page,
+          if (normalizedName != null && normalizedName.isNotEmpty)
+            'name': normalizedName,
+        },
       );
       final data = response.data;
 
@@ -38,6 +44,14 @@ class HomeRemoteDataSource {
       );
     } on DioException catch (error) {
       final mappedError = error.error;
+      if (mappedError is ApiException && mappedError.statusCode == 404) {
+        return const HomeRemoteCharactersPage(
+          characters: <Character>[],
+          hasMore: false,
+          nextPage: null,
+        );
+      }
+
       if (mappedError is ApiException) {
         throw mappedError;
       }

@@ -13,11 +13,13 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       super(_initialState(repository)) {
     on<_Started>(_onStarted);
     on<_Refreshed>(_onRefreshed);
+    on<_SearchQueryChanged>(_onSearchQueryChanged);
     on<_LoadMoreRequested>(_onLoadMoreRequested);
     on<_FavoriteToggled>(_onFavoriteToggled);
   }
 
   final HomeRepository _repository;
+  int _requestSequence = 0;
 
   static HomeState _initialState(HomeRepository repository) {
     final favorites = repository.readFavorites();
@@ -55,6 +57,25 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       page: 1,
       resetCharacters: true,
       isRefresh: true,
+    );
+  }
+
+  Future<void> _onSearchQueryChanged(
+    _SearchQueryChanged event,
+    Emitter<HomeState> emit,
+  ) async {
+    final normalizedQuery = event.query.trim();
+    if (normalizedQuery == state.searchQuery &&
+        (state.characters.isNotEmpty || state.errorMessage == null)) {
+      return;
+    }
+
+    await _loadCharacters(
+      emit,
+      page: 1,
+      resetCharacters: true,
+      isInitialLoad: true,
+      searchQuery: normalizedQuery,
     );
   }
 
@@ -117,11 +138,15 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     bool isInitialLoad = false,
     bool isRefresh = false,
     bool isLoadMore = false,
+    String? searchQuery,
   }) async {
     final previousState = state;
+    final activeSearchQuery = searchQuery ?? previousState.searchQuery;
+    final requestSequence = ++_requestSequence;
 
     emit(
       previousState.copyWith(
+        searchQuery: activeSearchQuery,
         isInitialLoading: isInitialLoad,
         isRefreshing: isRefresh,
         isLoadingMore: isLoadMore,
@@ -133,26 +158,38 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     );
 
     try {
-      final response = await _repository.getCharactersPage(page: page);
+      final response = await _repository.getCharactersPage(
+        page: page,
+        name: activeSearchQuery,
+      );
+      if (requestSequence != _requestSequence) {
+        return;
+      }
+
+      final latestState = state;
       final syncResult = _syncFavorites(
-        currentFavorites: previousState.favorites,
+        currentFavorites: latestState.favorites,
         characters: response.characters,
       );
 
       if (syncResult.changed) {
         await _repository.persistFavorites(syncResult.favorites);
+        if (requestSequence != _requestSequence) {
+          return;
+        }
       }
 
       emit(
-        previousState.copyWith(
+        latestState.copyWith(
           characters: resetCharacters
               ? response.characters
               : <Character>[
-                  ...previousState.characters,
+                  ...latestState.characters,
                   ...response.characters,
                 ],
           favorites: syncResult.favorites,
           favoriteIds: _favoriteIdsOf(syncResult.favorites),
+          searchQuery: activeSearchQuery,
           nextPage: response.nextPage ?? page + 1,
           hasMore: response.hasMore,
           isInitialLoading: false,
@@ -163,15 +200,21 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         ),
       );
     } catch (error) {
+      if (requestSequence != _requestSequence) {
+        return;
+      }
+
+      final latestState = state;
       emit(
-        previousState.copyWith(
+        latestState.copyWith(
+          searchQuery: activeSearchQuery,
           isInitialLoading: false,
           isRefreshing: false,
           isLoadingMore: false,
-          errorMessage: previousState.characters.isEmpty
+          errorMessage: latestState.characters.isEmpty
               ? '$error'
-              : previousState.errorMessage,
-          paginationErrorMessage: previousState.characters.isEmpty
+              : latestState.errorMessage,
+          paginationErrorMessage: latestState.characters.isEmpty
               ? null
               : '$error',
         ),
