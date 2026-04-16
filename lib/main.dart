@@ -1,8 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rickandmorty/app.dart';
 import 'package:rickandmorty/core/di/injection.dart';
 import 'package:rickandmorty/core/storage/hive_service.dart';
+import 'package:rickandmorty/features/home/presentation/bloc/home_bloc.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,7 +20,15 @@ Future<void> main() async {
       fallbackLocale: RickAndMortyApp.fallbackLocale,
       startLocale: hiveService.savedLocale,
       path: 'assets/translations',
-      child: const RickAndMortyApp(),
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (context) =>
+                getIt<HomeBloc>()..add(const HomeEvent.started()),
+          ),
+        ],
+        child: const RickAndMortyApp(),
+      ),
     ),
   );
 }

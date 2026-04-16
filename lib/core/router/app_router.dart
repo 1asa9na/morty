@@ -3,8 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:rickandmorty/features/home/presentation/pages/home_page.dart';
 
 abstract final class AppRoutes {
-  static const characters = 'characters';
-  static const characterDetails = 'character-details';
+  static const home = 'home';
 }
 
 class AppRouter {
@@ -12,7 +11,7 @@ class AppRouter {
     routes: <RouteBase>[
       GoRoute(
         path: '/',
-        name: AppRoutes.characters,
+        name: AppRoutes.home,
         builder: (context, state) => const HomePage(),
       ),
     ],

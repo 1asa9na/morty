@@ -6,6 +6,20 @@
     "loading": "Loading...",
     "retry": "Try again"
   },
+  "home": {
+    "title": "Home",
+    "characters_tab": "Characters",
+    "favorites_tab": "Favorites",
+    "characters_error": "Failed to load characters",
+    "characters_empty": "No characters found.",
+    "favorites_empty": "No favorites yet.",
+    "pagination_error": "Failed to load the next page.",
+    "pagination_end": "You've reached the end of the list.",
+    "location_label": "Location",
+    "episodes_label": "Episodes",
+    "add_favorite": "Add to favorites",
+    "remove_favorite": "Remove from favorites"
+  },
   "characters": {
     "title": "Characters",
     "refresh": "Refresh",
