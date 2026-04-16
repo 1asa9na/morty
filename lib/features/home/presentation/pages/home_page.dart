@@ -14,6 +14,13 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  int _currentIndex = 0;
+
+  late final List<Widget> _pages = const <Widget>[
+    CharactersTab(),
+    FavoritesTab(),
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -30,40 +37,57 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text('home.title'.tr()),
-          actions: <Widget>[
-            PopupMenuButton<Locale>(
-              icon: const Icon(Icons.language),
-              onSelected: _changeLocale,
-              itemBuilder: (context) {
-                return RickAndMortyApp.supportedLocales
-                    .map((locale) {
-                      final title = locale.languageCode == 'ru'
-                          ? 'settings.russian'.tr()
-                          : 'settings.english'.tr();
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('home.title'.tr()),
+        actions: <Widget>[
+          PopupMenuButton<Locale>(
+            icon: const Icon(Icons.language),
+            onSelected: _changeLocale,
+            itemBuilder: (context) {
+              return RickAndMortyApp.supportedLocales
+                  .map((locale) {
+                    final title = locale.languageCode == 'ru'
+                        ? 'settings.russian'.tr()
+                        : 'settings.english'.tr();
 
-                      return PopupMenuItem<Locale>(
-                        value: locale,
-                        child: Text(title),
-                      );
-                    })
-                    .toList(growable: false);
-              },
-            ),
-          ],
-          bottom: TabBar(
-            tabs: <Widget>[
-              Tab(text: 'home.characters_tab'.tr()),
-              Tab(text: 'home.favorites_tab'.tr()),
-            ],
+                    return PopupMenuItem<Locale>(
+                      value: locale,
+                      child: Text(title),
+                    );
+                  })
+                  .toList(growable: false);
+            },
           ),
-        ),
-        body: TabBarView(children: <Widget>[CharactersTab(), FavoritesTab()]),
+        ],
+      ),
+      body: IndexedStack(index: _currentIndex, children: _pages),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _currentIndex,
+        onTap: _onDestinationSelected,
+        items: <BottomNavigationBarItem>[
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.people_outline),
+            activeIcon: const Icon(Icons.people),
+            label: 'home.characters_tab'.tr(),
+          ),
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.favorite_border),
+            activeIcon: const Icon(Icons.favorite),
+            label: 'home.favorites_tab'.tr(),
+          ),
+        ],
       ),
     );
+  }
+
+  void _onDestinationSelected(int index) {
+    if (_currentIndex == index) {
+      return;
+    }
+
+    setState(() {
+      _currentIndex = index;
+    });
   }
 }
