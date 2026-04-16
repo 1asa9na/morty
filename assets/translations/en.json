@@ -1,0 +1,28 @@
+{
+  "app": {
+    "title": "Rick and Morty"
+  },
+  "common": {
+    "loading": "Loading...",
+    "retry": "Try again"
+  },
+  "characters": {
+    "title": "Characters",
+    "refresh": "Refresh",
+    "empty": "No characters yet.",
+    "error_title": "Failed to load characters"
+  },
+  "details": {
+    "title": "Character details",
+    "not_found": "Character not found",
+    "status": "Status",
+    "species": "Species",
+    "gender": "Gender",
+    "origin": "Origin",
+    "location": "Last known location"
+  },
+  "settings": {
+    "english": "English",
+    "russian": "Russian"
+  }
+}
