@@ -2,10 +2,18 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rickandmorty/features/home/presentation/bloc/home_bloc.dart';
+import 'package:rickandmorty/features/home/presentation/models/home_sort.dart';
 import 'package:rickandmorty/features/home/presentation/widgets/home_widgets.dart';
 
 class CharactersTab extends StatefulWidget {
-  const CharactersTab({super.key});
+  const CharactersTab({
+    required this.sortField,
+    required this.sortDirection,
+    super.key,
+  });
+
+  final HomeSortField sortField;
+  final HomeSortDirection sortDirection;
 
   @override
   State<CharactersTab> createState() => _CharactersTabState();
@@ -58,6 +66,12 @@ class _CharactersTabState extends State<CharactersTab>
 
     return BlocBuilder<HomeBloc, HomeState>(
       builder: (context, state) {
+        final sortedCharacters = sortCharacters(
+          state.characters,
+          field: widget.sortField,
+          direction: widget.sortDirection,
+        );
+
         if (state.characters.isEmpty && state.isInitialLoading) {
           return const HomeLoadingState();
         }
@@ -88,9 +102,9 @@ class _CharactersTabState extends State<CharactersTab>
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             itemCount:
-                state.characters.length + (_shouldShowFooter(state) ? 1 : 0),
+                sortedCharacters.length + (_shouldShowFooter(state) ? 1 : 0),
             itemBuilder: (context, index) {
-              if (index == state.characters.length) {
+              if (index == sortedCharacters.length) {
                 return HomePaginationFooter(
                   hasMore: state.hasMore,
                   isLoading: state.isLoadingMore,
@@ -103,7 +117,7 @@ class _CharactersTabState extends State<CharactersTab>
                 );
               }
 
-              final character = state.characters[index];
+              final character = sortedCharacters[index];
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: HomeCharacterCard(

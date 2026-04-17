@@ -11,6 +11,7 @@ import 'package:rickandmorty/core/theme/theme_cubit.dart';
 import 'package:rickandmorty/features/home/presentation/bloc/home_bloc.dart';
 import 'package:rickandmorty/features/home/presentation/layout/characters_tab.dart';
 import 'package:rickandmorty/features/home/presentation/layout/favorites_tab.dart';
+import 'package:rickandmorty/features/home/presentation/models/home_sort.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -23,13 +24,11 @@ class _HomePageState extends State<HomePage> {
   static const _searchDebounce = Duration(milliseconds: 350);
 
   int _currentIndex = 0;
+  HomeSortField _sortField = HomeSortField.id;
+  HomeSortDirection _sortDirection = HomeSortDirection.ascending;
   Timer? _searchDebounceTimer;
-  late final TextEditingController _searchController = TextEditingController();
-
-  late final List<Widget> _pages = const <Widget>[
-    CharactersTab(),
-    FavoritesTab(),
-  ];
+  late final TextEditingController _searchController =
+      TextEditingController();
 
   @override
   void initState() {
@@ -57,28 +56,7 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       appBar: AppBar(
         title: Text('home.title'.tr()),
-        bottom: _currentIndex == 0
-            ? PreferredSize(
-                preferredSize: const Size.fromHeight(68),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: CupertinoTextField(
-                    controller: _searchController,
-                    clearButtonMode: OverlayVisibilityMode.editing,
-                    onChanged: _onSearchChanged,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 12,
-                    ),
-                    placeholder: 'home.search_placeholder'.tr(),
-                    prefix: const Padding(
-                      padding: EdgeInsets.only(left: 12),
-                      child: Icon(CupertinoIcons.search),
-                    ),
-                  ),
-                ),
-              )
-            : null,
+        bottom: _buildBottomControls(context),
         actions: <Widget>[
           BlocBuilder<ThemeCubit, ThemeMode>(
             builder: (context, themeMode) {
@@ -127,7 +105,19 @@ class _HomePageState extends State<HomePage> {
           ),
         ],
       ),
-      body: IndexedStack(index: _currentIndex, children: _pages),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: <Widget>[
+          CharactersTab(
+            sortField: _sortField,
+            sortDirection: _sortDirection,
+          ),
+          FavoritesTab(
+            sortField: _sortField,
+            sortDirection: _sortDirection,
+          ),
+        ],
+      ),
       bottomNavigationBar: CupertinoTabBar(
         currentIndex: _currentIndex,
         onTap: _onDestinationSelected,
@@ -147,6 +137,93 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  PreferredSizeWidget _buildBottomControls(BuildContext context) {
+    final showSearch = _currentIndex == 0;
+
+    return PreferredSize(
+      preferredSize: Size.fromHeight(showSearch ? 122 : 54),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Column(
+          children: <Widget>[
+            if (showSearch) ...<Widget>[
+              CupertinoTextField(
+                controller: _searchController,
+                clearButtonMode: OverlayVisibilityMode.editing,
+                onChanged: _onSearchChanged,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
+                placeholder: 'home.search_placeholder'.tr(),
+                prefix: const Padding(
+                  padding: EdgeInsets.only(left: 12),
+                  child: Icon(CupertinoIcons.search),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: CupertinoSlidingSegmentedControl<HomeSortField>(
+                    groupValue: _sortField,
+                    onValueChanged: _onSortFieldChanged,
+                    children: <HomeSortField, Widget>{
+                      HomeSortField.id: _SortSegmentLabel(
+                        label: 'home.sort_id'.tr(),
+                      ),
+                      HomeSortField.name: _SortSegmentLabel(
+                        label: 'home.sort_name'.tr(),
+                      ),
+                      HomeSortField.episodes: _SortSegmentLabel(
+                        label: 'home.sort_episodes'.tr(),
+                      ),
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Semantics(
+                  button: true,
+                  label: _sortDirection == HomeSortDirection.ascending
+                      ? 'home.sort_ascending'.tr()
+                      : 'home.sort_descending'.tr(),
+                  child: Tooltip(
+                    message: _sortDirection == HomeSortDirection.ascending
+                        ? 'home.sort_ascending'.tr()
+                        : 'home.sort_descending'.tr(),
+                    child: CupertinoButton(
+                      minSize: 0,
+                      padding: EdgeInsets.zero,
+                      onPressed: _toggleSortDirection,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Icon(
+                            _sortDirection == HomeSortDirection.ascending
+                                ? Icons.arrow_upward_rounded
+                                : Icons.arrow_downward_rounded,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _onSearchChanged(String value) {
     _searchDebounceTimer?.cancel();
     _searchDebounceTimer = Timer(_searchDebounce, () {
@@ -155,6 +232,24 @@ class _HomePageState extends State<HomePage> {
       }
 
       context.read<HomeBloc>().add(HomeEvent.searchQueryChanged(value));
+    });
+  }
+
+  void _onSortFieldChanged(HomeSortField? value) {
+    if (value == null || _sortField == value) {
+      return;
+    }
+
+    setState(() {
+      _sortField = value;
+    });
+  }
+
+  void _toggleSortDirection() {
+    setState(() {
+      _sortDirection = _sortDirection == HomeSortDirection.ascending
+          ? HomeSortDirection.descending
+          : HomeSortDirection.ascending;
     });
   }
 
@@ -167,5 +262,19 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _currentIndex = index;
     });
+  }
+}
+
+class _SortSegmentLabel extends StatelessWidget {
+  const _SortSegmentLabel({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
   }
 }
