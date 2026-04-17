@@ -5,6 +5,7 @@ class HiveService {
   static const _settingsBoxName = 'settings';
   static const _cacheBoxName = 'cache';
   static const _localeCodeKey = 'locale_code';
+  static const _themeModeKey = 'theme_mode';
 
   late final Box<dynamic> _settingsBox;
   late final Box<dynamic> _cacheBox;
@@ -25,6 +26,21 @@ class HiveService {
 
   Future<void> saveLocale(Locale locale) {
     return _settingsBox.put(_localeCodeKey, locale.languageCode);
+  }
+
+  ThemeMode get savedThemeMode {
+    final rawValue = _settingsBox.get(_themeModeKey) as String?;
+    return switch (rawValue) {
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.light,
+    };
+  }
+
+  Future<void> saveThemeMode(ThemeMode themeMode) {
+    return _settingsBox.put(
+      _themeModeKey,
+      themeMode == ThemeMode.dark ? 'dark' : 'light',
+    );
   }
 
   T? getCache<T>(String key) {

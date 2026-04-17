@@ -6,6 +6,7 @@ import 'package:rickandmorty/core/cache/app_image_cache_manager.dart';
 import 'package:rickandmorty/core/network/api_client.dart';
 import 'package:rickandmorty/core/router/app_router.dart';
 import 'package:rickandmorty/core/storage/hive_service.dart';
+import 'package:rickandmorty/core/theme/theme_cubit.dart';
 import 'package:rickandmorty/features/home/data/datasources/home_local_data_source.dart';
 import 'package:rickandmorty/features/home/data/datasources/home_remote_data_source.dart';
 import 'package:rickandmorty/features/home/data/home_repository.dart';
@@ -77,6 +78,12 @@ Future<void> configureDependencies({required HiveService hiveService}) async {
   if (!getIt.isRegistered<HomeBloc>()) {
     getIt.registerFactory<HomeBloc>(
       () => HomeBloc(repository: getIt<HomeRepository>()),
+    );
+  }
+
+  if (!getIt.isRegistered<ThemeCubit>()) {
+    getIt.registerLazySingleton<ThemeCubit>(
+      () => ThemeCubit(hiveService: getIt<HiveService>()),
     );
   }
 

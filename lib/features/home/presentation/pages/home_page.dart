@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rickandmorty/app.dart';
 import 'package:rickandmorty/core/di/injection.dart';
 import 'package:rickandmorty/core/storage/hive_service.dart';
+import 'package:rickandmorty/core/theme/theme_cubit.dart';
 import 'package:rickandmorty/features/home/presentation/bloc/home_bloc.dart';
 import 'package:rickandmorty/features/home/presentation/layout/characters_tab.dart';
 import 'package:rickandmorty/features/home/presentation/layout/favorites_tab.dart';
@@ -79,6 +80,33 @@ class _HomePageState extends State<HomePage> {
               )
             : null,
         actions: <Widget>[
+          BlocBuilder<ThemeCubit, ThemeMode>(
+            builder: (context, themeMode) {
+              final isDarkMode = themeMode == ThemeMode.dark;
+
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(
+                      isDarkMode
+                          ? CupertinoIcons.moon_fill
+                          : CupertinoIcons.sun_max_fill,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 6),
+                    CupertinoSwitch(
+                      value: isDarkMode,
+                      onChanged: (value) {
+                        context.read<ThemeCubit>().setDarkMode(value);
+                      },
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
           PopupMenuButton<Locale>(
             icon: const Icon(Icons.language),
             onSelected: _changeLocale,
